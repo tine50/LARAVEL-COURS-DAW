@@ -7,52 +7,100 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
-## About Laravel
+## Introduction rapide
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Ce projet est une base Laravel pour pratiquer le routage web et les vues Blade.
+Pour bien demarrer, executez ces commandes:
 
 ```bash
-composer require laravel/boost --dev
+# Installation des dependances PHP
+composer install
 
-php artisan boost:install
+# Installation des dependances front (JS/CSS)
+npm install
+
+# Configuration Laravel
+cp .env.example .env
+php artisan key:generate
+
+# Lancement du serveur
+php artisan serve
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Ensuite, ouvrez `http://127.0.0.1:8000` dans votre navigateur et testez les routes comme `/salutation`, `/welcome` et `/students/1`.
 
-## Contributing
+## Mini lecon : `web.php` et les `views` dans Laravel
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+Dans Laravel, la route web relie une URL a une action. Cette action peut renvoyer:
 
-## Code of Conduct
+- du texte simple (ex: `return 'Laravel';`)
+- ou une vue Blade (ex: `return view('salutation');`)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+### 1) Le role de `routes/web.php`
 
-## Security Vulnerabilities
+Le fichier `routes/web.php` sert a declarer les URLs de votre application.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Exemples presents dans le projet:
 
-## License
+- `/salutation` renvoie la vue `resources/views/salutation.blade.php`
+- `/welcome` renvoie la vue `resources/views/welcome.blade.php` avec des donnees
+- `/students/{id}` renvoie la vue `resources/views/students/show.blade.php` avec un tableau `student`
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+### 2) Le role des views Blade
+
+Une view Blade est un fichier `.blade.php` dans `resources/views`.
+
+- `view('salutation')` cherche `resources/views/salutation.blade.php`
+- `view('students.show')` cherche `resources/views/students/show.blade.php`
+
+Le point (`.`) remplace le slash (`/`) dans le nom de vue.
+
+### 3) Envoyer des donnees de la route vers la vue
+
+Dans la route, vous passez un deuxieme argument a `view()`:
+
+```php
+return view('welcome', [
+    'title' => 'Bienvenue',
+    'teacher' => 'Saliou'
+]);
+```
+
+Dans la vue Blade, vous affichez les donnees avec `{{ ... }}`:
+
+```blade
+{{ $title }}
+{{ $teacher }}
+```
+
+### 4) Parametres d'URL + affichage
+
+Pour `/students/{id}`, l'`id` est recupere dans la route puis injecte dans les donnees envoyees a la vue:
+
+```php
+Route::get('/students/{id}', function(string $id) {
+    return view('students.show', [
+        'student' => [
+            'id' => $id,
+            'name' => 'Niass',
+            'email' => 'niass@gmail.com'
+        ]
+    ]);
+});
+```
+
+Puis la vue affiche:
+
+```blade
+<h2>{{ $student['id'] }}</h2>
+<h2>{{ $student['name'] }}</h2>
+<h2>{{ $student['email'] }}</h2>
+```
+
+### 5) A retenir
+
+- `web.php` = declaration des routes (les points d'entree de votre app)
+- `view()` = affichage d'une page
+- Blade (`{{ }}`) = affichage securise des variables
+- Route + View = base du flux HTTP dans Laravel
+

@@ -56,3 +56,42 @@ Route::get('/students/{id}', function(string $id) {
         ]
     ]);
 });
+
+
+
+Route::get('/courses/weekend', function() {
+    return view('courses.index', [
+        'isWeekend' => false,
+    ]);
+});
+
+
+Route::get('/courses/list', function() {
+    return view('courses.list', [
+        'courses' => [
+            'Laravel',
+            'Django',
+            'Python',
+            'SQL'
+        ]
+    ]);
+});
+
+
+Route::prefix('admin')
+    ->name('admin')
+    ->group(function() {
+
+        Route::get('/login', function() {
+            return "Affichage de la page login";
+        });
+
+        Route::get('/register', function() {
+            return "Affichage de la page de register";
+        });
+
+        Route::get('/logout', function() {
+            return "Bouton deconnexion";
+        });
+    }
+);

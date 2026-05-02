@@ -3,7 +3,8 @@
 
 ## Introduction rapide
 
-Ce projet est une base Laravel pour pratiquer le routage web et les vues Blade.
+Ce projet est une base Laravel pour pratiquer le **routage web**, les **contrôleurs** et les **vues Blade**. Le fichier `routes/web.php` relie les URLs soit à des fonctions anonymes (closures), soit à des méthodes de contrôleurs dans `app/Http/Controllers/`.
+
 Pour bien demarrer, executez ces commandes:
 
 ```bash
@@ -21,37 +22,90 @@ php artisan key:generate
 php artisan serve
 ```
 
-Ensuite, ouvrez `http://127.0.0.1:8000` dans votre navigateur et testez les routes comme `/salutation`, `/welcome` et `/students/1`.
+Ensuite, ouvrez `http://127.0.0.1:8000` dans votre navigateur.
 
-## Mini lecon : `web.php` et les `views` dans Laravel
+Exemples d’URLs à tester dans ce projet:
 
-Dans Laravel, la route web relie une URL a une action. Cette action peut renvoyer:
+- routes en closure : `/`, `/salutation`, `/welcome`, `/students/1`, `/courses/list`, prefix `admin/…`
+- contrôleur utilisateur : `/user/1`
+- contrôleur photos : `/photos/popular`, `/photos` (resource — voir la section dédiée)
 
-- du texte simple (ex: `return 'Laravel';`)
-- ou une vue Blade (ex: `return view('salutation');`)
+Pour lister toutes les routes enregistrées : `php artisan route:list`.
+
+---
+
+## Mini lecon : `web.php`, les `controllers` et les `views`
 
 ### 1) Le role de `routes/web.php`
 
-Le fichier `routes/web.php` sert a declarer les URLs de votre application.
+Le fichier `routes/web.php` declare les points d’entrée HTTP : pour chaque URL (méthode + chemin), Laravel sait quoi exécuter.
 
-Exemples presents dans le projet:
+L’action peut être :
 
-- `/salutation` renvoie la vue `resources/views/salutation.blade.php`
-- `/welcome` renvoie la vue `resources/views/welcome.blade.php` avec des donnees
-- `/students/{id}` renvoie la vue `resources/views/students/show.blade.php` avec un tableau `student`
+- une **closure** (fonction passée directement à `Route::get`, etc.) ;
+- une **méthode de contrôleur** : `[NomController::class, 'nomMethode']`.
 
-### 2) Le role des views Blade
+Exemples avec closures (toujours dans ce fichier) :
 
-Une view Blade est un fichier `.blade.php` dans `resources/views`.
+- `/salutation` → vue `resources/views/salutation.blade.php`
+- `/welcome` → vue `welcome` avec des données (`title`, `teacher`)
+- `/students/{id}` → vue `students.show` avec un tableau `student`
 
-- `view('salutation')` cherche `resources/views/salutation.blade.php`
-- `view('students.show')` cherche `resources/views/students/show.blade.php`
+### 2) Pourquoi utiliser un contrôleur ?
+
+Quand la logique grossit (plusieurs actions, réutilisation, tests), on déplace le code dans une classe sous `app/Http/Controllers/`. La route ne fait plus que **diriger** vers une méthode.
+
+Syntaxe typique :
+
+```php
+Route::get('/user/{id}', [UserController::class, 'show']);
+```
+
+Cela appelle `UserController::show($id)`.
+
+### 3) Exemple : `UserController`
+
+Le contrôleur `app/Http/Controllers/UserController.php` expose une méthode `show` qui renvoie la vue `user.profile` avec un tableau `user` :
+
+```php
+public function show(string $id) {
+    return view('user.profile', [
+        'user' => [
+            'id' => $id,
+            'name' => "utilisateur $id",
+            'email' => 'user'. $id . "@gmail.com"
+        ]
+    ]);
+}
+```
+
+La vue correspondante est `resources/views/user/profile.blade.php` (affichage avec `{{ $user['id'] }}`, etc.).
+
+### 4) Exemple : `PhotoController` et routes resource
+
+Dans `routes/web.php` :
+
+```php
+Route::get('photos/popular', [PhotoController::class, 'popular']);
+Route::resource('photos', PhotoController::class);
+```
+
+- **`photos/popular`** → méthode personnalisée `popular()` sur `PhotoController`.
+- **`Route::resource('photos', PhotoController::class)`** enregistre en une fois les routes REST habituelles pour une ressource `photos` (liste, création, affichage d’un élément, édition, mise à jour, suppression). Les méthodes du contrôleur (`index`, `create`, `store`, `show`, etc.) sont prévues pour correspondre à ces routes ; vous pouvez les compléter au fur et à mesure du cours.
+
+Pour voir les URLs exactes et les noms de routes : `php artisan route:list`.
+
+### 5) Le role des views Blade
+
+Une vue Blade est un fichier `.blade.php` dans `resources/views`.
+
+- `view('salutation')` → `resources/views/salutation.blade.php`
+- `view('students.show')` → `resources/views/students/show.blade.php`
+- `view('user.profile')` → `resources/views/user/profile.blade.php`
 
 Le point (`.`) remplace le slash (`/`) dans le nom de vue.
 
-### 3) Envoyer des donnees de la route vers la vue
-
-Dans la route, vous passez un deuxieme argument a `view()`:
+Données passées depuis la route ou le contrôleur :
 
 ```php
 return view('welcome', [
@@ -60,16 +114,16 @@ return view('welcome', [
 ]);
 ```
 
-Dans la vue Blade, vous affichez les donnees avec `{{ ... }}`:
+Dans la vue :
 
 ```blade
 {{ $title }}
 {{ $teacher }}
 ```
 
-### 4) Parametres d'URL + affichage
+### 6) Parametres d’URL + affichage (closure)
 
-Pour `/students/{id}`, l'`id` est recupere dans la route puis injecte dans les donnees envoyees a la vue:
+Sur `/students/{id}`, l’`id` est récupéré dans la closure puis injecté dans les données envoyées à la vue :
 
 ```php
 Route::get('/students/{id}', function(string $id) {
@@ -83,18 +137,11 @@ Route::get('/students/{id}', function(string $id) {
 });
 ```
 
-Puis la vue affiche:
+### 7) A retenir
 
-```blade
-<h2>{{ $student['id'] }}</h2>
-<h2>{{ $student['name'] }}</h2>
-<h2>{{ $student['email'] }}</h2>
-```
-
-### 5) A retenir
-
-- `web.php` = declaration des routes (les points d'entree de votre app)
-- `view()` = affichage d'une page
-- Blade (`{{ }}`) = affichage securise des variables
-- Route + View = base du flux HTTP dans Laravel
-
+- **`web.php`** : déclaration des routes (closures et/ou contrôleurs).
+- **Contrôleur** : classe qui regroupe la logique par ressource ou domaine (`UserController`, `PhotoController`, …).
+- **`[Controller::class, 'methode']`** : liaison route → méthode.
+- **`Route::resource`** : jeu de routes CRUD pour une ressource.
+- **`view()`** : rendu d’une page Blade ; **`{{ }}`** : affichage des variables.
+- Chaîne typique : **requête HTTP → route → (contrôleur) → vue Blade → réponse HTML**.
